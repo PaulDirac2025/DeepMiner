@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+*.sqlite
+*.db
+!任务1成果/data/financial_report.sqlite
+
+# Cache
+artifacts/task3_embeddings_cache.json
+artifacts/task3_traces/
+
+# Test outputs
+result/
+*.jpg
+
+# Logs
+*.log
+
+# Local config
+.env
+.env.local

@@ -1,0 +1,101 @@
+[
+  {
+    "id": "TX001",
+    "turns": [
+      {"Q": "2024年利润最高的top10企业是哪些？这些企业的利润、销售额年同比是多少？年同比上涨幅度最大的是哪家企业？"}
+    ],
+    "expected_sql_contains": [
+      "SELECT stock_abbr, stock_code, total_profit, operating_revenue_yoy_growth",
+      "WHERE report_period = '2024FY'"
+    ],
+    "expected_answer_contains": [
+      "利润排名靠前的企业如下",
+      "销售额年同比上涨幅度最大的是"
+    ]
+  },
+  {
+    "id": "TX002",
+    "turns": [
+      {"Q": "国家医保目录新增的中药产品有哪些"}
+    ],
+    "expected_sql_contains": [],
+    "expected_answer_contains": [
+      "新增进保的中成药为 7 种",
+      "\"paper_path\""
+    ]
+  },
+  {
+    "id": "TX003",
+    "turns": [
+      {"Q": "华润三九近三年的主营业务收入情况做可视化绘图"},
+      {"Q": "主营业务收入上升的原因是什么"}
+    ],
+    "expected_sql_contains": [
+      "SELECT report_period, total_operating_revenue"
+    ],
+    "expected_answer_contains": [
+      "./result/TX003_1.jpg",
+      "主要原因包括",
+      "\"references\""
+    ]
+  },
+  {
+    "id": "TX004",
+    "turns": [
+      {"Q": "华润三九主营业务收入上升的原因是什么"}
+    ],
+    "expected_sql_contains": [],
+    "expected_answer_contains": [
+      "主要原因包括",
+      "\"references\""
+    ]
+  },
+  {
+    "id": "TX005",
+    "turns": [
+      {"Q": "华润三九近三年的营收情况做可视化绘图"},
+      {"Q": "背后的驱动因素是什么"}
+    ],
+    "expected_sql_contains": [
+      "SELECT report_period, total_operating_revenue"
+    ],
+    "expected_answer_contains": [
+      "./result/TX005_1.jpg",
+      "主要原因包括",
+      "\"references\""
+    ]
+  },
+  {
+    "id": "TX006",
+    "turns": [
+      {"Q": "医保目录新增中成药数量是多少"}
+    ],
+    "expected_sql_contains": [],
+    "expected_answer_contains": [
+      "新增进保的中成药为 7 种",
+      "\"paper_path\""
+    ]
+  },
+  {
+    "id": "TX007",
+    "turns": [
+      {"Q": "新版医保目录中新增进保的中成药涉及哪些公司"}
+    ],
+    "expected_sql_contains": [],
+    "expected_answer_contains": [
+      "华润三九",
+      "\"paper_path\""
+    ]
+  },
+  {
+    "id": "TX008",
+    "turns": [
+      {"Q": "哪些中药企业会受益于新版医保目录"}
+    ],
+    "expected_sql_contains": [],
+    "expected_answer_contains": [
+      "华润三九",
+      "\"paper_path\""
+    ]
+  }
+]

@@ -1,0 +1,294 @@
+[
+  {
+    "id": "EX001",
+    "turns": [
+      {"Q": "金花股份利润总额是多少"},
+      {"Q": "2025年第三季度的"}
+    ],
+    "expected_sql_contains": ["SELECT total_profit", "FROM income_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["哪个报告期", "3,140.00"]
+  },
+  {
+    "id": "EX002",
+    "turns": [
+      {"Q": "金花股份近几年的利润总额变化趋势是什么样的"}
+    ],
+    "expected_sql_contains": ["SELECT report_period, total_profit", "FROM income_sheet"],
+    "expected_chart_format": "折线图",
+    "expected_answer_contains": ["整体呈上升趋势"]
+  },
+  {
+    "id": "EX003",
+    "turns": [
+      {"Q": "华润三九2025年第三季度的营业收入是多少"}
+    ],
+    "expected_sql_contains": ["SELECT total_operating_revenue", "FROM income_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["2,199,000.00"]
+  },
+  {
+    "id": "EX004",
+    "turns": [
+      {"Q": "营业收入是多少"},
+      {"Q": "华润三九的"},
+      {"Q": "2025年第三季度"}
+    ],
+    "expected_sql_contains": ["SELECT total_operating_revenue", "FROM income_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["请先说明", "哪个报告期"]
+  },
+  {
+    "id": "EX005",
+    "turns": [
+      {"Q": "金花股份2024年的资产负债率是多少"}
+    ],
+    "expected_sql_contains": ["SELECT asset_liability_ratio", "FROM balance_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["35.23%"]
+  },
+  {
+    "id": "EX006",
+    "turns": [
+      {"Q": "华润三九近几年的营业收入变化趋势是什么样的"}
+    ],
+    "expected_sql_contains": ["SELECT report_period, total_operating_revenue", "FROM income_sheet"],
+    "expected_chart_format": "折线图",
+    "expected_answer_contains": ["整体呈下降趋势"]
+  },
+  {
+    "id": "EX007",
+    "turns": [
+      {"Q": "华润三九的每股收益是多少"},
+      {"Q": "2024年的"}
+    ],
+    "expected_sql_contains": ["SELECT eps", "FROM core_performance_indicators_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["哪个报告期", "2.02"]
+  },
+  {
+    "id": "EX008",
+    "turns": [
+      {"Q": "华润三九2025年第三季度的净利润同比是多少"}
+    ],
+    "expected_sql_contains": ["SELECT net_profit_yoy_growth", "FROM income_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["同比下降", "-20.50%"]
+  },
+  {
+    "id": "EX009",
+    "turns": [
+      {"Q": "金花股份2025年第三季度的营业收入同比增长了多少"}
+    ],
+    "expected_sql_contains": ["SELECT operating_revenue_yoy_growth"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["同比增长", "15.00%"]
+  },
+  {
+    "id": "EX010",
+    "turns": [
+      {"Q": "华润三九2025年第三季度的营业收入环比是多少"}
+    ],
+    "expected_sql_contains": ["SELECT operating_revenue_qoq_growth", "FROM core_performance_indicators_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["环比增长", "3.80%"]
+  },
+  {
+    "id": "EX011",
+    "turns": [
+      {"Q": "华润三九和金花股份2025年第三季度的净利润对比"}
+    ],
+    "expected_sql_contains": ["SELECT stock_abbr, net_profit", "FROM income_sheet", "IN"],
+    "expected_chart_format": "柱状图",
+    "expected_answer_contains": ["华润三九", "金花股份", "高于"]
+  },
+  {
+    "id": "EX012",
+    "turns": [
+      {"Q": "片仔癀和华润三九2024年的ROE对比"}
+    ],
+    "expected_sql_contains": ["SELECT stock_abbr, roe", "FROM core_performance_indicators_sheet", "IN"],
+    "expected_chart_format": "柱状图",
+    "expected_answer_contains": ["片仔癀", "华润三九", "高于"]
+  },
+  {
+    "id": "EX013",
+    "turns": [
+      {"Q": "2024年所有公司净利润排名前十"}
+    ],
+    "expected_sql_contains": ["ORDER BY", "LIMIT 10"],
+    "expected_chart_format": "柱状图",
+    "expected_answer_contains": ["排名", "从高到低"]
+  },
+  {
+    "id": "EX014",
+    "turns": [
+      {"Q": "2025年第三季度哪些公司毛利率最高，前五名"}
+    ],
+    "expected_sql_contains": ["SELECT stock_abbr, gross_profit_margin", "FROM core_performance_indicators_sheet", "ORDER BY", "LIMIT 5"],
+    "expected_chart_format": "柱状图",
+    "expected_answer_contains": ["排名"]
+  },
+  {
+    "id": "EX015",
+    "turns": [
+      {"Q": "2024年所有公司资产负债率最低的前三名"}
+    ],
+    "expected_sql_contains": ["ORDER BY", "LIMIT 3"],
+    "expected_chart_format": "柱状图",
+    "expected_answer_contains": ["排名"]
+  },
+  {
+    "id": "EX016",
+    "turns": [
+      {"Q": "2024年所有公司的平均净利润是多少"}
+    ],
+    "expected_sql_contains": ["SELECT AVG(net_profit)", "FROM income_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["平均"]
+  },
+  {
+    "id": "EX017",
+    "turns": [
+      {"Q": "2025年第三季度所有公司营业收入合计是多少"}
+    ],
+    "expected_sql_contains": ["SELECT SUM(total_operating_revenue)", "FROM income_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["合计"]
+  },
+  {
+    "id": "EX018",
+    "turns": [
+      {"Q": "金花股份2024年的货币资金是多少"}
+    ],
+    "expected_sql_contains": ["SELECT asset_cash_and_cash_equivalents", "FROM balance_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["1,200.00"]
+  },
+  {
+    "id": "EX019",
+    "turns": [
+      {"Q": "华润三九2024年的经营性现金流净额是多少"}
+    ],
+    "expected_sql_contains": ["SELECT operating_cf_net_amount", "FROM cash_flow_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["440,220.00"]
+  },
+  {
+    "id": "EX020",
+    "turns": [
+      {"Q": "片仔癀2024年的研发费用是多少"}
+    ],
+    "expected_sql_contains": ["SELECT operating_expense_rnd_expenses", "FROM income_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["52,000.00"]
+  },
+  {
+    "id": "EX021",
+    "turns": [
+      {"Q": "金花股份2024年的应收账款是多少"}
+    ],
+    "expected_sql_contains": ["SELECT asset_accounts_receivable", "FROM balance_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["800.00"]
+  },
+  {
+    "id": "EX022",
+    "turns": [
+      {"Q": "华润三九2024年的销售费用是多少"}
+    ],
+    "expected_sql_contains": ["SELECT operating_expense_selling_expenses", "FROM income_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["750,000.00"]
+  },
+  {
+    "id": "EX023",
+    "turns": [
+      {"Q": "片仔癀近几年的净利润变化趋势"}
+    ],
+    "expected_sql_contains": ["SELECT report_period, net_profit", "FROM income_sheet"],
+    "expected_chart_format": "折线图",
+    "expected_answer_contains": ["片仔癀", "趋势"]
+  },
+  {
+    "id": "EX024",
+    "turns": [
+      {"Q": "金花股份2025年第三季度的扣非净利润同比是多少"}
+    ],
+    "expected_sql_contains": ["SELECT net_profit_excl_non_recurring_yoy", "FROM core_performance_indicators_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["同比增长", "15.00%"]
+  },
+  {
+    "id": "EX025",
+    "turns": [
+      {"Q": "华润三九2025年第三季度的毛利率是多少"}
+    ],
+    "expected_sql_contains": ["SELECT gross_profit_margin", "FROM core_performance_indicators_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["53.50%"]
+  },
+  {
+    "id": "EX026",
+    "turns": [
+      {"Q": "片仔癀2024年的总资产是多少"}
+    ],
+    "expected_sql_contains": ["SELECT asset_total_assets", "FROM balance_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["1,580,000.00"]
+  },
+  {
+    "id": "EX027",
+    "turns": [
+      {"Q": "金花股份2024年的存货是多少"}
+    ],
+    "expected_sql_contains": ["SELECT asset_inventory", "FROM balance_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["1,500.00"]
+  },
+  {
+    "id": "EX028",
+    "turns": [
+      {"Q": "华润三九2024年的净现金流是多少"}
+    ],
+    "expected_sql_contains": ["SELECT net_cash_flow", "FROM cash_flow_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["327,000,000.00"]
+  },
+  {
+    "id": "EX029",
+    "turns": [
+      {"Q": "片仔癀2024年的净资产是多少"}
+    ],
+    "expected_sql_contains": ["SELECT equity_total_equity", "FROM balance_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["1,160,000"]
+  },
+  {
+    "id": "EX030",
+    "turns": [
+      {"Q": "金花股份2025年第三季度的净利率是多少"}
+    ],
+    "expected_sql_contains": ["SELECT net_profit_margin", "FROM core_performance_indicators_sheet"],
+    "expected_chart_format": "无",
+    "expected_answer_contains": ["43.20%"]
+  },
+  {
+    "id": "EX031",
+    "turns": [
+      {"Q": "2024年所有公司的最大总资产是多少"}
+    ],
+    "expected_sql_contains": ["MAX", "asset_total_assets"],
+    "expected_chart_format": "柱状图",
+    "expected_answer_contains": ["最大"]
+  },
+  {
+    "id": "EX032",
+    "turns": [
+      {"Q": "华润三九和片仔癀2025年第三季度的总资产对比"}
+    ],
+    "expected_sql_contains": ["SELECT stock_abbr, asset_total_assets", "FROM balance_sheet", "IN"],
+    "expected_chart_format": "柱状图",
+    "expected_answer_contains": ["华润三九", "片仔癀", "高于"]
+  }
+]

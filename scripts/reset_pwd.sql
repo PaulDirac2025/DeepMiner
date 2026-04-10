@@ -1,0 +1,2 @@
+ALTER USER 'root'@'localhost' IDENTIFIED BY 'Taidi2026!';
+FLUSH PRIVILEGES;

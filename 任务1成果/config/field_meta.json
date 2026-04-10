@@ -1,0 +1,120 @@
+{
+    "tables": {
+        "core_performance_indicators_sheet": {
+            "name_cn": "核心业绩指标表",
+            "description": "公司主要财务指标汇总表",
+            "fields": {
+                "serial_number": {"name_cn": "序号", "type": "int", "unit": null, "is_numeric": false, "description": "数据排序标识"},
+                "stock_code": {"name_cn": "股票代码", "type": "varchar(20)", "unit": null, "is_numeric": false, "description": "公司证券市场唯一标识代码"},
+                "stock_abbr": {"name_cn": "股票简称", "type": "varchar(50)", "unit": null, "is_numeric": false, "description": "公司证券市场简称"},
+                "eps": {"name_cn": "每股收益", "type": "decimal(10,4)", "unit": "元", "is_numeric": true, "description": "净利润/总股本"},
+                "total_operating_revenue": {"name_cn": "营业总收入", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true, "description": "销售额"},
+                "operating_revenue_yoy_growth": {"name_cn": "营业总收入同比增长", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "同比变化率"},
+                "operating_revenue_qoq_growth": {"name_cn": "营业总收入季度环比增长", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "环比变化率"},
+                "net_profit_10k_yuan": {"name_cn": "净利润", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true, "description": "归属股东净利润"},
+                "net_profit_yoy_growth": {"name_cn": "净利润同比增长", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "同比变化率"},
+                "net_profit_qoq_growth": {"name_cn": "净利润季度环比增长", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "环比变化率"},
+                "net_asset_per_share": {"name_cn": "每股净资产", "type": "decimal(10,4)", "unit": "元", "is_numeric": true, "description": "净资产/总股本"},
+                "roe": {"name_cn": "净资产收益率", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "ROE"},
+                "operating_cf_per_share": {"name_cn": "每股经营现金流量", "type": "decimal(10,4)", "unit": "元", "is_numeric": true, "description": "经营现金流/总股本"},
+                "net_profit_excl_non_recurring": {"name_cn": "扣非净利润", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true, "description": "剔除非经常性损益后的净利润"},
+                "net_profit_excl_non_recurring_yoy": {"name_cn": "扣非净利润同比增长", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "同比变化率"},
+                "gross_profit_margin": {"name_cn": "销售毛利率", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "毛利率"},
+                "net_profit_margin": {"name_cn": "销售净利率", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "净利率"},
+                "roe_weighted_excl_non_recurring": {"name_cn": "加权平均净资产收益率(扣非)", "type": "decimal(10,4)", "unit": "%", "is_numeric": true, "description": "扣非ROE"},
+                "report_period": {"name_cn": "报告期", "type": "varchar(20)", "unit": null, "is_numeric": false, "description": "FY=年报,Q1=一季报,HY=半年报,Q3=三季报"},
+                "report_year": {"name_cn": "报告年份", "type": "int", "unit": null, "is_numeric": false, "description": "年份"}
+            }
+        },
+        "balance_sheet": {
+            "name_cn": "资产负债表",
+            "description": "资产、负债、权益数据",
+            "fields": {
+                "serial_number": {"name_cn": "序号", "type": "int", "unit": null, "is_numeric": false},
+                "stock_code": {"name_cn": "股票代码", "type": "varchar(20)", "unit": null, "is_numeric": false},
+                "stock_abbr": {"name_cn": "股票简称", "type": "varchar(50)", "unit": null, "is_numeric": false},
+                "asset_cash_and_cash_equivalents": {"name_cn": "货币资金", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "asset_accounts_receivable": {"name_cn": "应收账款", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "asset_inventory": {"name_cn": "存货", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "asset_trading_financial_assets": {"name_cn": "交易性金融资产", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "asset_construction_in_progress": {"name_cn": "在建工程", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "asset_total_assets": {"name_cn": "总资产", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "asset_total_assets_yoy_growth": {"name_cn": "总资产同比", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "liability_accounts_payable": {"name_cn": "应付账款", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "liability_advance_from_customers": {"name_cn": "预收账款", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "liability_total_liabilities": {"name_cn": "总负债", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "liability_total_liabilities_yoy_growth": {"name_cn": "总负债同比", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "liability_contract_liabilities": {"name_cn": "合同负债", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "liability_short_term_loans": {"name_cn": "短期借款", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "asset_liability_ratio": {"name_cn": "资产负债率", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "equity_unappropriated_profit": {"name_cn": "未分配利润", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "equity_total_equity": {"name_cn": "股东权益合计", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "report_period": {"name_cn": "报告期", "type": "varchar(20)", "unit": null, "is_numeric": false},
+                "report_year": {"name_cn": "报告年份", "type": "int", "unit": null, "is_numeric": false}
+            }
+        },
+        "cash_flow_sheet": {
+            "name_cn": "现金流量表",
+            "description": "现金流数据",
+            "fields": {
+                "serial_number": {"name_cn": "序号", "type": "int", "unit": null, "is_numeric": false},
+                "stock_code": {"name_cn": "股票代码", "type": "varchar(20)", "unit": null, "is_numeric": false},
+                "stock_abbr": {"name_cn": "股票简称", "type": "varchar(50)", "unit": null, "is_numeric": false},
+                "net_cash_flow": {"name_cn": "净现金流", "type": "decimal(20,2)", "unit": "元", "is_numeric": true, "description": "注意单位是元!"},
+                "net_cash_flow_yoy_growth": {"name_cn": "净现金流同比增长", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "operating_cf_net_amount": {"name_cn": "经营性现金流净额", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "operating_cf_ratio_of_net_cf": {"name_cn": "经营性现金流占比", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "operating_cf_cash_from_sales": {"name_cn": "销售商品收到的现金", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "investing_cf_net_amount": {"name_cn": "投资性现金流净额", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "investing_cf_ratio_of_net_cf": {"name_cn": "投资性现金流占比", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "investing_cf_cash_for_investments": {"name_cn": "投资支付的现金", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "investing_cf_cash_from_investment_recovery": {"name_cn": "收回投资收到的现金", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "financing_cf_cash_from_borrowing": {"name_cn": "取得借款收到的现金", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "financing_cf_cash_for_debt_repayment": {"name_cn": "偿还债务支付的现金", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "financing_cf_net_amount": {"name_cn": "融资性现金流净额", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "financing_cf_ratio_of_net_cf": {"name_cn": "融资性现金流占比", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "report_period": {"name_cn": "报告期", "type": "varchar(20)", "unit": null, "is_numeric": false},
+                "report_year": {"name_cn": "报告年份", "type": "int", "unit": null, "is_numeric": false}
+            }
+        },
+        "income_sheet": {
+            "name_cn": "利润表",
+            "description": "收入、成本、利润数据",
+            "fields": {
+                "serial_number": {"name_cn": "序号", "type": "int", "unit": null, "is_numeric": false},
+                "stock_code": {"name_cn": "股票代码", "type": "varchar(20)", "unit": null, "is_numeric": false},
+                "stock_abbr": {"name_cn": "股票简称", "type": "varchar(50)", "unit": null, "is_numeric": false},
+                "net_profit": {"name_cn": "净利润", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "net_profit_yoy_growth": {"name_cn": "净利润同比", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "other_income": {"name_cn": "其他收益", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "total_operating_revenue": {"name_cn": "营业总收入", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "operating_revenue_yoy_growth": {"name_cn": "营业总收入同比", "type": "decimal(10,4)", "unit": "%", "is_numeric": true},
+                "operating_expense_cost_of_sales": {"name_cn": "营业支出", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "operating_expense_selling_expenses": {"name_cn": "销售费用", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "operating_expense_administrative_expenses": {"name_cn": "管理费用", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "operating_expense_financial_expenses": {"name_cn": "财务费用", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "operating_expense_rnd_expenses": {"name_cn": "研发费用", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "operating_expense_taxes_and_surcharges": {"name_cn": "税金及附加", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "total_operating_expenses": {"name_cn": "营业总支出", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "operating_profit": {"name_cn": "营业利润", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "total_profit": {"name_cn": "利润总额", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "asset_impairment_loss": {"name_cn": "资产减值损失", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "credit_impairment_loss": {"name_cn": "信用减值损失", "type": "decimal(20,2)", "unit": "万元", "is_numeric": true},
+                "report_period": {"name_cn": "报告期", "type": "varchar(20)", "unit": null, "is_numeric": false},
+                "report_year": {"name_cn": "报告年份", "type": "int", "unit": null, "is_numeric": false}
+            }
+        }
+    },
+    "period_mapping": {
+        "FY": {"name_cn": "年报", "description": "年度报告"},
+        "Q1": {"name_cn": "一季报", "description": "第一季度报告"},
+        "HY": {"name_cn": "半年报", "description": "半年度报告"},
+        "H1": {"name_cn": "半年报", "description": "半年度报告(同HY)"},
+        "Q3": {"name_cn": "三季报", "description": "第三季度报告"}
+    },
+    "notes": [
+        "net_cash_flow字段单位为元，其余金额字段单位为万元",
+        "stock_code需要保留前导零，如000999",
+        "report_period格式为年份+类型，如2024FY、2025Q3"
+    ]
+}
