@@ -1,0 +1,91 @@
+{
+  "conversations": [
+    {
+      "question_id": "B2001",
+      "sql": "SELECT stock_abbr, stock_code, total_profit, operating_revenue_yoy_growth\nFROM income_sheet\nWHERE report_period = '2024FY'\nORDER BY total_profit DESC\nLIMIT 10;",
+      "question_type": "multi_intent",
+      "turns": [
+        {
+          "turn_index": 1,
+          "question": "2024年利润最高的top10企业是哪些？这些企业的利润、销售额年同比是多少？年同比上涨幅度最大的是哪家企业？",
+          "answer": {
+            "content": "基于当前已入库企业的 2024 年年报数据，利润排名靠前的企业如下：1. 华润三九（000999），利润总额 459,361.00 万元，销售额年同比 11.63%；2. 片仔癀（600436），利润总额 365,000.00 万元，销售额年同比 12.00%；3. 金花股份（600080），利润总额 1,800.00 万元，销售额年同比 20.00%。其中销售额年同比上涨幅度最大的是 金花股份，同比为 20.00%。",
+            "image": "./result/multi_intent_1.jpg",
+            "references": []
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "B2002",
+      "sql": null,
+      "question_type": "unknown",
+      "turns": [
+        {
+          "turn_index": 1,
+          "question": "国家医保目录新增的中药产品有哪些",
+          "answer": {
+            "content": "根据已检索到的行业研报，2025 年国家医保目录新增进保的中成药为 7 种，且均为独家品种。当前可稳定提取的信息显示，涉及企业包括 以岭药业、华润三九、广东思济药业、康缘药业、方盛制药 等；若后续需要完整产品清单，建议补充表格型图文抽取能力以获取更细粒度的品种信息。",
+            "image": null,
+            "references": [
+              {
+                "paper_name": "医药健康行业研究：从2025医保谈判看行业风向：成功率提升，创新导向持续强化",
+                "title": "医药健康行业研究：从2025医保谈判看行业风向：成功率提升，创新导向持续强化",
+                "paper_path": "./示例数据/附件5：研报数据/行业研报/医药健康行业研究：从2025医保谈判看行业风向：成功率提升，创新导向持续强化.pdf",
+                "text": "根据国家医保局 25年 8月公告， 通过初步审查的中成药共23种、",
+                "paper_image": "图表1：2025年目录外药品谈判成功率达 88%  图表2：18年以来医保谈判平均降幅基本稳定在 60%上下"
+              },
+              {
+                "paper_name": "医药健康行业研究：从2025医保谈判看行业风向：成功率提升，创新导向持续强化",
+                "title": "医药健康行业研究：从2025医保谈判看行业风向：成功率提升，创新导向持续强化",
+                "paper_path": "./示例数据/附件5：研报数据/行业研报/医药健康行业研究：从2025医保谈判看行业风向：成功率提升，创新导向持续强化.pdf",
+                "text": "西药：建议关注纳入新版医保目录创新药较多/品种重磅的恒瑞医药、 百济神州、 康方生物、 科伦博泰、 信达生物等，",
+                "paper_image": "图表1：2025年目录外药品谈判成功率达 88%  图表2：18年以来医保谈判平均降幅基本稳定在 60%上下"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "question_id": "B2003",
+      "sql": "SELECT report_period, total_operating_revenue\nFROM income_sheet\nWHERE (stock_abbr = '华润三九' OR stock_code = '000999')\n  AND report_year BETWEEN 2023 AND 2025\nORDER BY report_year,\n  CASE\n    WHEN report_period LIKE '%Q1' THEN 1\n    WHEN report_period LIKE '%HY' OR report_period LIKE '%H1' THEN 2\n    WHEN report_period LIKE '%Q3' THEN 3\n    WHEN report_period LIKE '%FY' THEN 4\n    ELSE 5\n  END;\n\n-- 子任务分隔 --\n\nSELECT report_period, total_operating_revenue\nFROM income_sheet\nWHERE (stock_abbr = '华润三九' OR stock_code = '000999')\n  AND report_year BETWEEN 2023 AND 2025\nORDER BY report_year,\n  CASE\n    WHEN report_period LIKE '%Q1' THEN 1\n    WHEN report_period LIKE '%HY' OR report_period LIKE '%H1' THEN 2\n    WHEN report_period LIKE '%Q3' THEN 3\n    WHEN report_period LIKE '%FY' THEN 4\n    ELSE 5\n  END;",
+      "question_type": "structured",
+      "turns": [
+        {
+          "turn_index": 1,
+          "question": "华润三九近三年的主营业务收入情况做可视化绘图",
+          "answer": {
+            "content": "华润三九营业总收入在2023FY至2025Q3之间整体呈下降趋势（小幅），累计变化幅度为-8.38%。最高点出现在2024FY，数值为2,761,661.00万元；最低点出现在2025Q1，数值为685,000.00万元。从波动性来看，波动较大，稳定性有待提升。 近期连续上升，势头良好。",
+            "image": [
+              "./result/B2003_1.jpg"
+            ],
+            "references": []
+          }
+        },
+        {
+          "turn_index": 2,
+          "question": "主营业务收入上升的原因是什么",
+          "answer": {
+            "content": "结合结构化财务数据和研报内容，华润三九营业总收入上升的主要原因包括：1.  内生业务环比增长，处方药逐步恢复；2. [T able_Report]  1. 华润三九 （000999） ： 业绩稳健增长， 并；3. 西药：建议关注纳入新版医保目录创新药较多/品种重磅的恒瑞医药、 百济神州、 康方生物、 科伦博泰、 信达生物等，。上述判断已在 references 中给出对应研报依据。",
+            "image": "./result/attribution_1.jpg",
+            "references": [
+              {
+                "paper_name": "2025年三季报点评：内涵+外延双轮驱动，经营拐点已现",
+                "title": "2025年三季报点评：内涵+外延双轮驱动，经营拐点已现",
+                "paper_path": "./示例数据/附件5：研报数据/个股研报/2025年三季报点评：内涵+外延双轮驱动，经营拐点已现.pdf",
+                "text": " 内生业务环比增长，处方药逐步恢复"
+              },
+              {
+                "paper_name": "2025年三季报点评：内涵+外延双轮驱动，经营拐点已现",
+                "title": "2025年三季报点评：内涵+外延双轮驱动，经营拐点已现",
+                "paper_path": "./示例数据/附件5：研报数据/个股研报/2025年三季报点评：内涵+外延双轮驱动，经营拐点已现.pdf",
+                "text": "[T able_Report]  1. 华润三九 （000999） ： 业绩稳健增长， 并"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
