@@ -1,26 +1,39 @@
-import sys, io, os
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-os.environ['HF_HUB_DISABLE_SYMLINKS'] = '1'
-sys.path.insert(0, '.')
-from task3_assistant import Task3Config, Task3Assistant
-from task2_assistant import LLMClient, LLMConfig
+from __future__ import annotations
 
-config = Task3Config.autodetect('.')
+import sys
+from pathlib import Path
 
-llm = LLMClient(LLMConfig(
-    base_url="https://llmapi.paratera.com/v1",
-    api_key="sk-XhuYJnyjvDHwnltBSU7CQQ",
-    model="GLM-4-Plus",
-    temperature=0.1,
-    max_tokens=2048,
-    timeout=30.0,
-))
+from dotenv import load_dotenv
 
-print(f"LLM: {llm.config.model} @ {llm.config.base_url} (available={llm.available})")
-print("Running full Task3 export...")
-assistant = Task3Assistant(config, llm=llm)
-results = assistant.run_task3_file()
-print(f"\nExport complete! {len(results)} conversations processed.")
-print(f"Output: {config.export_path}")
-if config.export_path.exists():
-    print(f"File size: {config.export_path.stat().st_size / 1024:.1f} KB")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from task2_assistant import Task1ArtifactBridge, Task2Config
+from task2_assistant.llm_client import LLMClient, LLMConfig
+from task3_assistant import Task3Assistant, Task3Config
+
+
+def main() -> None:
+    project_root = Path(".").resolve()
+    load_dotenv(project_root / ".env")
+    config = Task3Config.autodetect(project_root)
+    task2_config = Task2Config.autodetect(project_root)
+    bridge = Task1ArtifactBridge(task2_config)
+    if not bridge.is_available():
+        raise SystemExit("Task1 real artifact not found. Please provide task1 full output first.")
+
+    sqlite_db_path = str(bridge.build_sqlite(task2_config.imported_db_path))
+    llm = LLMClient(LLMConfig.from_env())
+    print(f"LLM: {llm.config.model} @ {llm.config.base_url} (available={llm.available})")
+    print(f"Database: task1 sqlite {sqlite_db_path}")
+    print("Running full Task3 export...")
+
+    assistant = Task3Assistant(config, sqlite_db_path=sqlite_db_path, llm=llm)
+    results = assistant.run_task3_file()
+    print(f"Export complete. {len(results)} conversations processed.")
+    print(f"Output: {config.export_path}")
+    if config.export_path.exists():
+        print(f"File size: {config.export_path.stat().st_size / 1024:.1f} KB")
+
+
+if __name__ == "__main__":
+    main()

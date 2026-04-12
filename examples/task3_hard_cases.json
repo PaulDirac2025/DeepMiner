@@ -1,0 +1,111 @@
+[
+  {
+    "id": "HC001",
+    "turns": [
+      {
+        "Q": "华润三九2024年营业收入同比是多少，并结合研报解释增长驱动因素。"
+      }
+    ],
+    "require_sql_nonempty": true,
+    "require_reference": true,
+    "require_citation_tag": true,
+    "min_answer_len": 50,
+    "expected_trace_modes": ["hybrid_reasoning"],
+    "require_quality_trace": true
+  },
+  {
+    "id": "HC002",
+    "turns": [
+      {
+        "Q": "华润三九近三年主营业务收入变化趋势如何？并说明背后原因和证据来源。"
+      }
+    ],
+    "require_sql_nonempty": true,
+    "require_reference": true,
+    "require_citation_tag": true,
+    "min_answer_len": 80,
+    "expected_trace_modes": ["hybrid_reasoning"],
+    "require_quality_trace": true
+  },
+  {
+    "id": "HC003",
+    "turns": [
+      {
+        "Q": "华润三九主营业务收入上升的主要原因是什么？请按重要性排序并附参考依据。"
+      }
+    ],
+    "require_reference": true,
+    "require_citation_tag": false,
+    "min_answer_len": 60,
+    "expected_trace_modes": ["hybrid_reasoning", "attribution_enhanced"],
+    "require_quality_trace": true
+  },
+  {
+    "id": "HC004",
+    "turns": [
+      {
+        "Q": "医保目录新增独家中成药受益公司有哪些？给出处。"
+      }
+    ],
+    "require_reference": true,
+    "min_reference_count": 1,
+    "min_answer_len": 40,
+    "expected_trace_modes": ["research_lookup", "hybrid_reasoning"],
+    "require_quality_trace": true
+  },
+  {
+    "id": "HC005",
+    "turns": [
+      {
+        "Q": "哪些中药企业可能受益于新版医保目录？请给证据，不要只给结论。"
+      }
+    ],
+    "require_reference": true,
+    "min_reference_count": 1,
+    "min_answer_len": 60,
+    "expected_trace_modes": ["research_lookup", "hybrid_reasoning"],
+    "require_quality_trace": true
+  },
+  {
+    "id": "HC006",
+    "turns": [
+      {
+        "Q": "华润三九近三年的主营业务收入情况做可视化绘图"
+      },
+      {
+        "Q": "背后的驱动因素是什么，按重要性给出并附出处。"
+      }
+    ],
+    "require_reference": true,
+    "require_citation_tag": true,
+    "min_answer_len": 50,
+    "expected_trace_modes": ["attribution_enhanced", "hybrid_reasoning"],
+    "require_quality_trace": true
+  },
+  {
+    "id": "HC007",
+    "turns": [
+      {
+        "Q": "对华润三九与以岭药业2024年净利润同比进行对比，并解释差异原因，给参考依据。"
+      }
+    ],
+    "require_reference": true,
+    "require_sql_nonempty": true,
+    "min_answer_len": 80,
+    "expected_trace_modes": ["hybrid_reasoning", "attribution_enhanced"],
+    "require_quality_trace": true
+  },
+  {
+    "id": "HC008",
+    "turns": [
+      {
+        "Q": "筛选出医保目录变化中受影响较大的中药公司，并统计它们2024年营收同比均值。"
+      }
+    ],
+    "require_sql_nonempty": true,
+    "require_reference": true,
+    "min_answer_len": 60,
+    "expected_trace_modes": ["hybrid_reasoning", "hybrid_reasoning_auto"],
+    "require_quality_trace": true
+  }
+]

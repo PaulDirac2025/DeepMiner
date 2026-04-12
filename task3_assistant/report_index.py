@@ -4,6 +4,7 @@ import json
 import logging
 import math
 import re
+from dataclasses import asdict
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 EMBEDDING_MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
 EMBEDDING_CACHE_FILE = "artifacts/task3_embeddings_cache.json"
+CHUNK_CACHE_FILE = "artifacts/task3_chunks_cache.json"
 
 
 class ReportIndex:
@@ -25,15 +27,65 @@ class ReportIndex:
         self.industry_meta_path = industry_meta_path
         self.stock_dir = stock_dir
         self.industry_dir = industry_dir
-        self.chunks = self._build_index()
+        self.chunks = self._load_or_build_index()
         self._prepare_retrievers()
         self._init_embedding_engine()
+
+    def _load_or_build_index(self) -> list[ResearchChunk]:
+        cache_path = self.project_root / CHUNK_CACHE_FILE
+        signature = self._build_index_signature()
+        if cache_path.exists():
+            try:
+                cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                if cached.get("signature") == signature:
+                    raw_chunks = cached.get("chunks", [])
+                    chunks = [ResearchChunk(**item) for item in raw_chunks if isinstance(item, dict)]
+                    if chunks:
+                        logger.info("Loaded %d report chunks from cache: %s", len(chunks), cache_path)
+                        return chunks
+            except Exception as exc:
+                logger.warning("Failed to load chunk cache, rebuilding index: %s", exc)
+
+        logger.info("Building report index from PDFs (first run may be slow)...")
+        chunks = self._build_index()
+        try:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_payload = {
+                "signature": signature,
+                "chunks": [asdict(chunk) for chunk in chunks],
+            }
+            cache_path.write_text(json.dumps(cache_payload, ensure_ascii=False), encoding="utf-8")
+            logger.info("Saved %d report chunks cache: %s", len(chunks), cache_path)
+        except Exception as exc:
+            logger.warning("Failed to write chunk cache: %s", exc)
+        return chunks
+
+    def _build_index_signature(self) -> dict[str, object]:
+        def _safe_mtime(path: Path) -> int:
+            try:
+                return int(path.stat().st_mtime)
+            except FileNotFoundError:
+                return 0
+
+        stock_pdf_count = len(list(self.stock_dir.glob("*.pdf"))) if self.stock_dir.exists() else 0
+        industry_pdf_count = len(list(self.industry_dir.glob("*.pdf"))) if self.industry_dir.exists() else 0
+        return {
+            "stock_meta_mtime": _safe_mtime(self.stock_meta_path),
+            "industry_meta_mtime": _safe_mtime(self.industry_meta_path),
+            "stock_dir_mtime": _safe_mtime(self.stock_dir),
+            "industry_dir_mtime": _safe_mtime(self.industry_dir),
+            "stock_pdf_count": stock_pdf_count,
+            "industry_pdf_count": industry_pdf_count,
+        }
 
     def _init_embedding_engine(self) -> None:
         self.embedding_model = None
         self.chunk_embeddings: dict[str, list[float]] = {}
         import os
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
+        if os.getenv("TASK3_DISABLE_EMBEDDING", "0") == "1":
+            logger.info("TASK3_DISABLE_EMBEDDING=1, skip embedding model and use TF-IDF only.")
+            return
         try:
             from sentence_transformers import SentenceTransformer
             cache_path = self.project_root / EMBEDDING_CACHE_FILE
@@ -524,8 +576,12 @@ class ReportIndex:
 
     @staticmethod
     def _read_pdf(pdf_path: Path) -> str:
-        reader = PdfReader(str(pdf_path))
-        return "\n".join((page.extract_text() or "") for page in reader.pages)
+        try:
+            reader = PdfReader(str(pdf_path), strict=False)
+            return "\n".join((page.extract_text() or "") for page in reader.pages)
+        except Exception as exc:
+            logger.warning("Failed to read PDF %s: %s", pdf_path, exc)
+            return ""
 
     @staticmethod
     def _clean_text(text: str) -> str:

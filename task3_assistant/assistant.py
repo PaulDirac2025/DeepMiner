@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -17,6 +18,7 @@ from .models import ReferenceItem, Task3ConversationRun, Task3Plan, Task3State
 from .planner import Task3Planner
 from .report_index import ReportIndex
 from .charts import Task3ChartRenderer
+from .quality import AnswerQualityValidator
 
 logger = logging.getLogger(__name__)
 
@@ -39,17 +41,30 @@ class Task3Assistant:
         self.task2 = Task2Assistant(task2_config, sqlite_db_path=sqlite_db_path, executor=executor, llm=llm)
         self.executor = executor or SQLiteExecutor(sqlite_db_path)
         self.planner = Task3Planner(self.task2.metadata, self.task2.parser)
-        self.report_index = ReportIndex(
-            project_root=config.project_root,
-            stock_meta_path=config.stock_report_meta_path,
-            industry_meta_path=config.industry_report_meta_path,
-            stock_dir=config.stock_report_dir,
-            industry_dir=config.industry_report_dir,
-        )
+        self._report_index: ReportIndex | None = None
+        self._report_index_lock = threading.Lock()
         self.exporter = Task3ResultExporter()
         self.llm = llm or LLMClient(LLMConfig.from_env())
         self.chart_renderer = Task3ChartRenderer(config.result_dir)
+        self.quality_validator = AnswerQualityValidator()
         self.config.trace_dir.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def report_index(self) -> ReportIndex:
+        if self._report_index is None:
+            with self._report_index_lock:
+                if self._report_index is None:
+                    self._report_index = ReportIndex(
+                        project_root=self.config.project_root,
+                        stock_meta_path=self.config.stock_report_meta_path,
+                        industry_meta_path=self.config.industry_report_meta_path,
+                        stock_dir=self.config.stock_report_dir,
+                        industry_dir=self.config.industry_report_dir,
+                    )
+        return self._report_index
+
+    def ensure_report_index_ready(self) -> None:
+        _ = self.report_index
 
     def run_task3_file(self) -> list[Task3ConversationRun]:
         question_rows = self._load_questions(self.config.question_file_path)
@@ -67,7 +82,11 @@ class Task3Assistant:
             question = turn["Q"]
             plan = self.planner.plan(question, state)
             turn_answer, sql_text, references, turn_trace = self._dispatch(question_id, question, plan, state)
-            if sql_text and sql_text != "无":
+            turn_answer, quality_trace = self._apply_quality_checks(question, turn_answer, sql_text, references)
+            if turn_trace is None:
+                turn_trace = {}
+            turn_trace["quality"] = quality_trace
+            if not self.quality_validator.is_empty_sql(sql_text):
                 sql_log.append(sql_text)
                 state.last_sql = sql_text
             state.last_answer = turn_answer.get("content")
@@ -100,6 +119,29 @@ class Task3Assistant:
         merged_sql = "\n\n-- 子任务分隔 --\n\n".join(sql_log) if sql_log else "无"
         return Task3ConversationRun(question_id=question_id, question_payload=turns, sql=merged_sql, answer_payload=answer_payload)
 
+    def _apply_quality_checks(
+        self,
+        question: str,
+        turn_answer: dict,
+        sql_text: str,
+        references: list[ReferenceItem],
+    ) -> tuple[dict, dict]:
+        answer = dict(turn_answer or {})
+        content = str(answer.get("content", "")).strip()
+
+        alignment = self.quality_validator.align_claims_with_references(content, references)
+        content = alignment.content
+        validation = self.quality_validator.validate_consistency(question, content, sql_text, references)
+        content = self.quality_validator.apply_guardrail(content, validation)
+        answer["content"] = content
+
+        quality_trace = {
+            "citation_map": alignment.citation_map,
+            "alignment_issues": alignment.issues,
+            "validation": validation,
+        }
+        return answer, quality_trace
+
     def _dispatch(
         self,
         question_id: str,
@@ -109,6 +151,8 @@ class Task3Assistant:
     ) -> tuple[dict, str, list[ReferenceItem], dict]:
         if plan.question_type == "multi_intent":
             return self._handle_multi_intent(question, plan)
+        if plan.question_type == "hybrid_reasoning":
+            return self._handle_hybrid_reasoning_v2(question_id, question, plan)
         if plan.question_type == "research_lookup":
             return self._handle_research_lookup(question, plan)
         if plan.question_type == "attribution":
@@ -120,6 +164,397 @@ class Task3Assistant:
         answer = result.answer_payload[0]["A"]
         trace = {"mode": "delegate_task2", "notes": plan.trace_notes}
         return answer, result.sql, [], trace
+
+    def _handle_hybrid_reasoning(
+        self,
+        question_id: str,
+        question: str,
+        plan: Task3Plan,
+    ) -> tuple[dict, str, list[ReferenceItem], dict]:
+        structured = self.task2.answer_conversation(question_id, [{"Q": question}])
+        answer = structured.answer_payload[0]["A"] if structured.answer_payload else {"content": "未生成结构化回答。"}
+        content = str(answer.get("content", "") if isinstance(answer, dict) else "")
+        chunks = self.report_index.retrieve(
+            question,
+            top_k=4,
+            company_name=plan.company_name,
+            stock_code=plan.stock_code,
+            industry_name="中药" if "中药" in question else None,
+        )
+        references = self.report_index.build_references(chunks, limit=2)
+
+        # If the model asks for clarification first, keep the clarification turn untouched.
+        if content.startswith("请问") or content.startswith("请先"):
+            candidates = self._extract_company_candidates_from_chunks(chunks)
+            parsed = self.task2.parser.parse(question)
+            if self._should_auto_candidate_aggregation(question, candidates, parsed):
+                auto_content, auto_sql, auto_trace = self._run_candidate_aggregation(question, candidates, parsed)
+                if auto_content:
+                    return {"content": auto_content}, auto_sql, references, auto_trace
+            if candidates:
+                content += (
+                    "\n\n根据相关研报可优先关注这些公司："
+                    + "、".join(candidates[:6])
+                    + "。如需精确统计，请确认公司范围（可多选）。"
+                )
+            elif chunks:
+                sents = self._extract_relevant_sentences(chunks[0].text, question)
+                if sents:
+                    content += f"\n\n研报线索：{sents[0]}"
+            return {"content": content}, structured.sql, references, {"mode": "hybrid_reasoning", "clarification": True}
+
+        evidence = ""
+        if chunks:
+            sents = self._extract_relevant_sentences(chunks[0].text, question)
+            evidence = "；".join(sents[:2]) if sents else chunks[0].text[:140]
+
+        fused_content = content
+        if evidence:
+            fused_content += f"\n\n结合研报证据：{evidence}"
+
+        merged_answer: dict[str, str | list] = {"content": fused_content}
+        if isinstance(answer, dict) and answer.get("image"):
+            merged_answer["image"] = answer["image"]
+
+        trace = {
+            "mode": "hybrid_reasoning",
+            "sql": structured.sql,
+            "retrieval": "hybrid_embedding" if self.report_index.has_embedding else "hybrid_tfidf",
+            "chunks": self.report_index.describe_chunks(chunks),
+            "notes": plan.trace_notes,
+        }
+        return merged_answer, structured.sql, references, trace
+
+    def _handle_hybrid_reasoning_v2(
+        self,
+        question_id: str,
+        question: str,
+        plan: Task3Plan,
+    ) -> tuple[dict, str, list[ReferenceItem], dict]:
+        structured_answer, structured_sql, structured_trace = self._run_hybrid_structured_decomposition(question_id, question)
+        content = str(structured_answer.get("content", "") if isinstance(structured_answer, dict) else "")
+        chunks = self.report_index.retrieve(
+            question,
+            top_k=4,
+            company_name=plan.company_name,
+            stock_code=plan.stock_code,
+            industry_name="中药" if "中药" in question else None,
+        )
+        references = self.report_index.build_references(chunks, limit=2)
+
+        if self._is_clarification_text(content):
+            candidates = self._extract_company_candidates_from_chunks(chunks)
+            parsed = self.task2.parser.parse(question)
+            if self._should_auto_candidate_aggregation(question, candidates, parsed):
+                auto_content, auto_sql, auto_trace = self._run_candidate_aggregation(question, candidates, parsed)
+                if auto_content:
+                    return {"content": auto_content}, auto_sql, references, auto_trace
+            if candidates:
+                content += "\n\n已检索到候选公司：" + "、".join(candidates[:6]) + "。如需精确统计，请确认公司范围。"
+            elif chunks:
+                sents = self._extract_relevant_sentences(chunks[0].text, question)
+                if sents:
+                    content += f"\n\n研报线索：{sents[0]}"
+            return {
+                "content": content,
+                **({"image": structured_answer["image"]} if isinstance(structured_answer, dict) and structured_answer.get("image") else {}),
+            }, structured_sql, references, {
+                "mode": "hybrid_reasoning",
+                "clarification": True,
+                "structured_trace": structured_trace,
+            }
+
+        evidence = ""
+        if chunks:
+            sents = self._extract_relevant_sentences(chunks[0].text, question)
+            evidence = "；".join(sents[:2]) if sents else chunks[0].text[:180]
+
+        fused_content = content
+        if evidence:
+            fused_content += f"\n\n结合研报证据：{evidence}"
+
+        merged_answer: dict[str, str | list] = {"content": fused_content}
+        if isinstance(structured_answer, dict) and structured_answer.get("image"):
+            merged_answer["image"] = structured_answer["image"]
+
+        trace = {
+            "mode": "hybrid_reasoning",
+            "sql": structured_sql,
+            "retrieval": "hybrid_embedding" if self.report_index.has_embedding else "hybrid_tfidf",
+            "chunks": self.report_index.describe_chunks(chunks),
+            "structured_trace": structured_trace,
+            "notes": plan.trace_notes,
+        }
+        return merged_answer, structured_sql, references, trace
+
+    def _run_hybrid_structured_decomposition(self, question_id: str, question: str) -> tuple[dict, str, dict]:
+        sub_questions = self._decompose_hybrid_question(question)
+        if len(sub_questions) <= 1:
+            run = self.task2.answer_conversation(question_id, [{"Q": question}])
+            answer = run.answer_payload[0]["A"] if run.answer_payload else {"content": ""}
+            return answer, run.sql, {"strategy": "single", "sub_questions": [question]}
+
+        sub_runs: list[dict] = []
+        sql_parts: list[str] = []
+        images: list[str] = []
+        for index, sub_question in enumerate(sub_questions, start=1):
+            run = self.task2.answer_conversation(f"{question_id}_S{index}", [{"Q": sub_question}])
+            answer = run.answer_payload[0]["A"] if run.answer_payload else {"content": ""}
+            content = str(answer.get("content", "") if isinstance(answer, dict) else "").strip()
+            sub_runs.append(
+                {
+                    "sub_question": sub_question,
+                    "content": content,
+                    "sql": run.sql,
+                    "clarification": self._is_clarification_text(content),
+                }
+            )
+            if not self.quality_validator.is_empty_sql(run.sql):
+                sql_parts.append(run.sql)
+            image_value = answer.get("image") if isinstance(answer, dict) else None
+            if isinstance(image_value, list):
+                images.extend(str(item) for item in image_value if item)
+            elif image_value:
+                images.append(str(image_value))
+
+        merge_validation = self._validate_subquery_merge(sub_runs)
+        if not merge_validation["ok"]:
+            run = self.task2.answer_conversation(question_id, [{"Q": question}])
+            answer = run.answer_payload[0]["A"] if run.answer_payload else {"content": ""}
+            return answer, run.sql, {
+                "strategy": "fallback_single",
+                "sub_questions": sub_questions,
+                "merge_validation": merge_validation,
+            }
+
+        merged_answer = {"content": self._merge_subquery_content(sub_runs)}
+        if images:
+            merged_answer["image"] = images[:2]
+        merged_sql = "\n\n-- hybrid_subquery --\n\n".join(sql_parts) if sql_parts else "无"
+        return merged_answer, merged_sql, {
+            "strategy": "decomposed",
+            "sub_questions": sub_questions,
+            "merge_validation": merge_validation,
+        }
+
+    @staticmethod
+    def _decompose_hybrid_question(question: str) -> list[str]:
+        text = (question or "").strip()
+        if len(text) < 12:
+            return [text] if text else []
+
+        connector_pattern = r"(?:并且|并|同时|以及|且|另外|然后|再|并说明|并分析|并给出|并解释)"
+        split_pattern = rf"[；;。]|{connector_pattern}"
+        candidates = [segment.strip(" ，,。；;？?") for segment in re.split(split_pattern, text)]
+        candidates = [segment for segment in candidates if len(segment) >= 6]
+        if len(candidates) <= 1:
+            return [text]
+
+        deduped: list[str] = []
+        seen: set[str] = set()
+        for segment in candidates:
+            normalized = re.sub(r"\s+", "", segment.lower())
+            if normalized in seen:
+                continue
+            seen.add(normalized)
+            deduped.append(segment + ("？" if not segment.endswith(("？", "?")) else ""))
+        return deduped if len(deduped) > 1 else [text]
+
+    @staticmethod
+    def _validate_subquery_merge(sub_runs: list[dict]) -> dict:
+        if not sub_runs:
+            return {"ok": False, "reason": "empty_subruns", "coverage": 0.0}
+        answered = sum(1 for item in sub_runs if item.get("content"))
+        clarification_count = sum(1 for item in sub_runs if item.get("clarification"))
+        coverage = answered / len(sub_runs)
+        ok = coverage >= 0.8 and clarification_count <= max(1, len(sub_runs) // 2)
+        return {
+            "ok": ok,
+            "coverage": round(coverage, 3),
+            "answered": answered,
+            "sub_query_count": len(sub_runs),
+            "clarification_count": clarification_count,
+        }
+
+    @staticmethod
+    def _merge_subquery_content(sub_runs: list[dict]) -> str:
+        lines = ["分解执行结果："]
+        for index, item in enumerate(sub_runs, start=1):
+            content = str(item.get("content", "")).strip()
+            if len(content) > 200:
+                content = content[:200] + "..."
+            lines.append(f"{index}. {content}")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _is_clarification_text(content: str) -> bool:
+        text = (content or "").strip()
+        if not text:
+            return False
+        return text.startswith(("请问", "请先", "请明确", "请补充"))
+
+    @staticmethod
+    def _should_auto_candidate_aggregation(question: str, candidates: list[str], parsed_plan) -> bool:
+        if len(candidates) < 2:
+            return False
+        if not parsed_plan.table_name or not parsed_plan.metric_column or not parsed_plan.report_period:
+            return False
+        plural_signals = ("这些公司", "它们", "哪些公司", "筛选", "检索", "列出", "统计")
+        return any(token in question for token in plural_signals)
+
+    def _run_candidate_aggregation(self, question: str, candidates: list[str], parsed_plan) -> tuple[str | None, str, dict]:
+        table_name = parsed_plan.table_name
+        metric_column = parsed_plan.metric_column
+        metric_name = parsed_plan.metric_name or metric_column
+        report_period = parsed_plan.report_period
+
+        normalized_candidates = self._normalize_companies_for_query(candidates)
+        if len(normalized_candidates) < 2:
+            return None, "无", {"mode": "hybrid_reasoning_auto", "reason": "insufficient_candidates"}
+
+        in_clause = ", ".join(self._sql_quote(name) for name in normalized_candidates[:12])
+        detail_sql = (
+            f"SELECT stock_abbr, stock_code, {metric_column} AS metric_value\n"
+            f"FROM {table_name}\n"
+            f"WHERE report_period = {self._sql_quote(report_period)}\n"
+            f"  AND {metric_column} IS NOT NULL\n"
+            f"  AND stock_abbr IN ({in_clause})\n"
+            f"ORDER BY metric_value DESC;"
+        )
+        detail_result = self.executor.execute(detail_sql)
+        if detail_result.error:
+            return None, detail_sql, {"mode": "hybrid_reasoning_auto", "error": detail_result.error}
+        if not detail_result.rows:
+            return None, detail_sql, {"mode": "hybrid_reasoning_auto", "reason": "no_rows"}
+
+        avg_sql = (
+            f"SELECT AVG({metric_column}) AS selected_avg\n"
+            f"FROM {table_name}\n"
+            f"WHERE report_period = {self._sql_quote(report_period)}\n"
+            f"  AND {metric_column} IS NOT NULL\n"
+            f"  AND stock_abbr IN ({in_clause});"
+        )
+        peer_sql = (
+            f"SELECT AVG({metric_column}) AS peer_avg\n"
+            f"FROM {table_name}\n"
+            f"WHERE report_period = {self._sql_quote(report_period)}\n"
+            f"  AND {metric_column} IS NOT NULL;"
+        )
+        avg_result = self.executor.execute(avg_sql)
+        peer_result = self.executor.execute(peer_sql)
+
+        selected_avg = self._safe_float((avg_result.rows[0] if avg_result.rows else {}).get("selected_avg"))
+        peer_avg = self._safe_float((peer_result.rows[0] if peer_result.rows else {}).get("peer_avg"))
+        diff_pct = 0.0
+        if peer_avg:
+            diff_pct = (selected_avg - peer_avg) / abs(peer_avg) * 100
+
+        top_rows = detail_result.rows[:8]
+        row_texts: list[str] = []
+        for idx, row in enumerate(top_rows, start=1):
+            name = self._canonical_stock_abbr(str(row.get("stock_code") or "").zfill(6), row.get("stock_abbr"))
+            value = self._format_metric_value(metric_column, row.get("metric_value"))
+            row_texts.append(f"{idx}. {name}: {value}")
+
+        period = self._readable_period(report_period)
+        content_lines = [
+            f"基于研报检索得到的候选公司，在{period}的{metric_name}统计如下：",
+            "；".join(row_texts),
+            f"候选公司均值：{self._format_metric_value(metric_column, selected_avg)}；行业整体均值：{self._format_metric_value(metric_column, peer_avg)}。",
+            f"相对行业均值差异：{diff_pct:+.2f}%。",
+            "注：上述对比中的“行业均值”按同报告期全部可用公司口径计算。",
+        ]
+        merged_sql = "\n\n-- auto_candidate_aggregate --\n\n".join([detail_sql, avg_sql, peer_sql])
+        trace = {
+            "mode": "hybrid_reasoning_auto",
+            "candidate_count": len(normalized_candidates),
+            "detail_rows": len(detail_result.rows),
+            "metric_column": metric_column,
+            "table_name": table_name,
+            "report_period": report_period,
+        }
+        return "\n".join(content_lines), merged_sql, trace
+
+    def _extract_company_candidates_from_chunks(self, chunks: list) -> list[str]:
+        if not chunks:
+            return []
+        candidates: list[str] = []
+        seen: set[str] = set()
+
+        # Prefer metadata-anchored names for better precision.
+        known_names = sorted(
+            {profile.stock_abbr for profile in self.task2.metadata.companies.values() if profile.stock_abbr},
+            key=len,
+            reverse=True,
+        )
+        for chunk in chunks:
+            text = chunk.text
+            if chunk.stock_name and chunk.stock_name not in seen:
+                seen.add(chunk.stock_name)
+                candidates.append(chunk.stock_name)
+            for name in known_names:
+                if len(name) < 2:
+                    continue
+                if name in text and name not in seen:
+                    seen.add(name)
+                    candidates.append(name)
+                if len(candidates) >= 12:
+                    break
+            if len(candidates) >= 12:
+                break
+        return candidates
+
+    def _normalize_companies_for_query(self, candidates: list[str]) -> list[str]:
+        normalized: list[str] = []
+        seen: set[str] = set()
+        for name in candidates:
+            text = str(name or "").strip()
+            if not text:
+                continue
+            profile = self.task2.metadata.get_company(text)
+            canonical = profile.stock_abbr if profile else text
+            if canonical not in seen:
+                seen.add(canonical)
+                normalized.append(canonical)
+        return normalized
+
+    @staticmethod
+    def _sql_quote(value: str | None) -> str:
+        if value is None:
+            return "NULL"
+        return "'" + str(value).replace("'", "''") + "'"
+
+    def _format_metric_value(self, metric_column: str | None, value) -> str:
+        numeric_value = self._safe_float(value)
+        unit = ""
+        if metric_column and metric_column in self.task2.metadata.fields:
+            unit = self.task2.metadata.fields[metric_column].unit
+        if unit:
+            if unit == "%":
+                return f"{numeric_value:.2f}{unit}"
+            return f"{numeric_value:,.2f}{unit}"
+        return f"{numeric_value:,.2f}"
+
+    @staticmethod
+    def _safe_float(value) -> float:
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return 0.0
+
+    @staticmethod
+    def _readable_period(report_period: str | None) -> str:
+        if not report_period:
+            return ""
+        if report_period.endswith("Q1"):
+            return f"{report_period[:4]}年第一季度"
+        if report_period.endswith("HY") or report_period.endswith("H1"):
+            return f"{report_period[:4]}年半年度"
+        if report_period.endswith("Q3"):
+            return f"{report_period[:4]}年第三季度"
+        if report_period.endswith("FY"):
+            return f"{report_period[:4]}年年度"
+        return report_period
 
     def _handle_multi_intent(self, question: str, plan: Task3Plan) -> tuple[dict, str, list[ReferenceItem], dict]:
         sql = (

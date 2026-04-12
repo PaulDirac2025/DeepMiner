@@ -1,0 +1,159 @@
+{
+  "pass": true,
+  "db_path": "D:\\desktop\\competition\\Taidi\\2026B\\任务1成果全量\\data\\financial_report_full.sqlite",
+  "attachment1_path": "D:\\desktop\\competition\\Taidi\\2026B\\全部数据\\正式数据\\附件1：中药上市公司基本信息（截至到2025年12月22日）.xlsx",
+  "checks": [
+    {
+      "name": "table_existence",
+      "passed": true,
+      "detail": {
+        "missing_tables": []
+      }
+    },
+    {
+      "name": "row_count_consistency",
+      "passed": true,
+      "detail": {
+        "row_counts": {
+          "core_performance_indicators_sheet": 781,
+          "balance_sheet": 781,
+          "cash_flow_sheet": 781,
+          "income_sheet": 781
+        }
+      }
+    },
+    {
+      "name": "unique_key_check",
+      "passed": true,
+      "detail": {
+        "dup_counts": {
+          "core_performance_indicators_sheet": 0,
+          "balance_sheet": 0,
+          "cash_flow_sheet": 0,
+          "income_sheet": 0
+        }
+      }
+    },
+    {
+      "name": "stock_code_format",
+      "passed": true,
+      "detail": {
+        "bad_code_counts": {
+          "core_performance_indicators_sheet": 0,
+          "balance_sheet": 0,
+          "cash_flow_sheet": 0,
+          "income_sheet": 0
+        }
+      }
+    },
+    {
+      "name": "report_period_format",
+      "passed": true,
+      "detail": {
+        "bad_period_counts": {
+          "core_performance_indicators_sheet": 0,
+          "balance_sheet": 0,
+          "cash_flow_sheet": 0,
+          "income_sheet": 0
+        }
+      }
+    },
+    {
+      "name": "etl_version_check",
+      "passed": true,
+      "detail": {
+        "expected": "v2.0",
+        "etl_missing": {
+          "core_performance_indicators_sheet": 0,
+          "balance_sheet": 0,
+          "cash_flow_sheet": 0,
+          "income_sheet": 0
+        },
+        "etl_mismatch": {
+          "core_performance_indicators_sheet": 0,
+          "balance_sheet": 0,
+          "cash_flow_sheet": 0,
+          "income_sheet": 0
+        }
+      }
+    },
+    {
+      "name": "source_path_check",
+      "passed": true,
+      "detail": {
+        "source_missing": {
+          "core_performance_indicators_sheet": 0,
+          "balance_sheet": 0,
+          "cash_flow_sheet": 0,
+          "income_sheet": 0
+        }
+      }
+    },
+    {
+      "name": "cross_table_key_consistency",
+      "passed": true,
+      "detail": {
+        "missing_vs_income": {
+          "core_performance_indicators_sheet": 0,
+          "balance_sheet": 0,
+          "cash_flow_sheet": 0,
+          "income_sheet": 0
+        },
+        "extra_vs_income": {
+          "core_performance_indicators_sheet": 0,
+          "balance_sheet": 0,
+          "cash_flow_sheet": 0,
+          "income_sheet": 0
+        }
+      }
+    },
+    {
+      "name": "cross_table_value_consistency",
+      "passed": true,
+      "detail": {
+        "joined_rows": 781,
+        "revenue_mismatch": 0,
+        "net_profit_mismatch": 0
+      }
+    },
+    {
+      "name": "basic_outlier_check",
+      "passed": true,
+      "detail": {
+        "eps_abs_gt_100": 0,
+        "asset_liability_ratio_out_of_range": 0,
+        "revenue_lt_100w": 0
+      }
+    },
+    {
+      "name": "yoy_reasonableness",
+      "passed": true,
+      "detail": {
+        "threshold": 300.0,
+        "extreme_counts": {
+          "operating_revenue_yoy_growth": 0,
+          "net_profit_yoy_growth": 3
+        },
+        "max_allowed_each": 5
+      }
+    },
+    {
+      "name": "tiny_profit_with_large_revenue",
+      "passed": true,
+      "detail": {
+        "count": 0,
+        "max_allowed": 2
+      }
+    },
+    {
+      "name": "company_coverage_vs_attachment1",
+      "passed": true,
+      "detail": {
+        "attachment1_count": 66,
+        "db_count": 66,
+        "missing_codes": [],
+        "extra_codes": []
+      }
+    }
+  ]
+}

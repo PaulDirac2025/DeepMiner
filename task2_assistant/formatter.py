@@ -365,14 +365,10 @@ class ResponseFormatter:
         for i, row in enumerate(rows, 1):
             company = str(row.get("stock_abbr", ""))
             value = self._format_value(row.get(plan.metric_column), plan.metric_column)
-            medal = ""
-            if i == 1:
-                medal = " 🥇"
-            elif i == 2:
-                medal = " 🥈"
-            elif i == 3:
-                medal = " 🥉"
-            lines.append(f"{i}. {company}：{value}{medal}")
+            badge = ""
+            if i <= 3:
+                badge = f" (TOP{i})"
+            lines.append(f"{i}. {company}：{value}{badge}")
 
         if rows:
             top_val = self._safe_float(rows[0].get(plan.metric_column))

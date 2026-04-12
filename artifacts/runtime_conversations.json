@@ -1,0 +1,31 @@
+[
+  {
+    "question_id": "USER15676",
+    "task": 3,
+    "sql": "SELECT net_profit\nFROM income_sheet\nWHERE (stock_abbr = '华润三九' OR stock_code = '000999')\n  AND report_year = 2025\nORDER BY CASE\n  WHEN report_period LIKE '%Q1' THEN 1\n  WHEN report_period LIKE '%H1' THEN 2\n  WHEN report_period LIKE '%Q3' THEN 3\n  WHEN report_period LIKE '%FY' THEN 4\n  ELSE 5\nEND DESC\nLIMIT 1;\n\n-- 子任务分隔 --\n\nSELECT net_profit\nFROM income_sheet\nWHERE (stock_abbr = '华润三九' OR stock_code = '000999')\n  AND report_year = 2025\nORDER BY CASE\n  WHEN report_period LIKE '%Q1' THEN 1\n  WHEN report_period LIKE '%H1' THEN 2\n  WHEN report_period LIKE '%Q3' THEN 3\n  WHEN report_period LIKE '%FY' THEN 4\n  ELSE 5\nEND DESC\nLIMIT 1;",
+    "question_type": "structured",
+    "turns": [
+      {
+        "turn_index": 1,
+        "question": "华润三九2025年净利润是多少",
+        "answer": {
+          "content": "华润三九2025年年度的净利润为181,525.84万元。 该净利润规模较大，在同行中具有显著优势。"
+        }
+      },
+      {
+        "turn_index": 2,
+        "question": "请问华润三九2025年相较2024年净利润上升多少？",
+        "answer": {
+          "content": "华润三九2025年年度的净利润为181,525.84万元。 该净利润规模较大，在同行中具有显著优势。"
+        }
+      },
+      {
+        "turn_index": 3,
+        "question": "你回答得并不合理",
+        "answer": {
+          "content": "缺少以下信息：公司名称、财务指标、报告期。 示例问法：'华润三九2025年的净利润是多少'"
+        }
+      }
+    ]
+  }
+]

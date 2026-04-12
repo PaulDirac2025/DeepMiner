@@ -44,8 +44,7 @@ class DialogueManager:
             missing.append("report_period")
         return missing
 
-    @staticmethod
-    def _build_clarification(plan: QueryPlan) -> str | None:
+    def _build_clarification(self, plan: QueryPlan) -> str | None:
         if not plan.missing_slots:
             return None
 
@@ -56,7 +55,7 @@ class DialogueManager:
         if set(plan.missing_slots) == {"company_name", "report_period"} and plan.metric_name:
             return f"请先说明要查询哪家公司，以及对应的报告期。{ranking_hints}当前指标为【{plan.metric_name}】。示例：查询华润三九2025年度的{plan.metric_name}。"
         if set(plan.missing_slots) == {"metric_name", "report_period"} and plan.company_name:
-            hints = self._get_metric_hints()
+            hints = DialogueManager._get_metric_hints()
             return f"请补充 {plan.company_name} 的查询指标和报告期。{ranking_hints}可选指标包括：{hints}"
         if plan.missing_slots == ["report_period"] and plan.company_name and plan.metric_name:
             period_hints = "支持格式：2025Q1(第一季度)、2025HY(半年度)、2025Q3(第三季度)、2025FY(年度)，也可说'今年'/'去年'等相对时间。"
@@ -67,7 +66,7 @@ class DialogueManager:
                 company_hint = f"（用于查询{plan.metric_name}）"
             return f"请先说明要查询哪一家上市公司。{company_hint}你可以直接说公司简称或全称，例如'华润三九'或'云南白药'。"
         if "metric_name" in plan.missing_slots and "company_name" not in plan.missing_slots:
-            hints = self._get_metric_hints()
+            hints = DialogueManager._get_metric_hints()
             return f"请先说明你要查询{plan.company_name or ''}的哪个财务指标？{hints}\n常用指标：营业总收入、净利润、净资产收益率(ROE)、毛利率、资产负债率等。"
         if plan.analysis_type == "ranking" and "rank_limit" not in plan.missing_slots and len(plan.missing_slots) <= 1:
             return f"排名查询需要指定报告期和指标。{ranking_hints}你想查看前多少名？（默认前10名）"
@@ -84,7 +83,7 @@ class DialogueManager:
         if parts:
             hint_text = f"缺少以下信息：{'、'.join(parts)}。"
 
-        examples = self._get_example_for_type(plan.analysis_type)
+        examples = DialogueManager._get_example_for_type(plan.analysis_type)
         return f"{hint_text}{examples}"
 
     @staticmethod

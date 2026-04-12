@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Database } from 'lucide-react';
-import { cn } from '../utils/cn';
 
 export function SQLPanel({ sql }) {
   const [isExpanded, setIsExpanded] = useState(false);

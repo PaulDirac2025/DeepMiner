@@ -56,3 +56,19 @@ result/
 # Local config
 .env
 .env.local
+
+# Frontend (Node.js)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+
+# Keep mock data
+!frontend/src/mock_data/
+!frontend/public/mock_data/

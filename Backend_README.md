@@ -38,7 +38,7 @@
 │   └── ...
 ├── docs/                      # 文档
 ├── examples/                  # 示例配置
-├── frontend_mock/             # 前端Mock数据
+├── frontend/public/mock_data/  # 前端Mock数据
 ├── result_2.xlsx             # 任务二输出结果
 ├── result_3.xlsx             # 任务三输出结果
 ├── 使用手册.md                # 完整使用手册
