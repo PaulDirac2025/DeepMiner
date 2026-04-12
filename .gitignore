@@ -72,3 +72,5 @@ frontend/pnpm-debug.log*
 # Keep mock data
 !frontend/src/mock_data/
 !frontend/public/mock_data/
+
+全部数据/
